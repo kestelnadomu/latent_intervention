@@ -1,0 +1,9 @@
+# Check out text files with LF line endings on every platform, Windows included.
+# Reproduction depends on the files' bytes: the fit caches in models/latent_lab are keyed
+# on the bytes of latent_lab's sources, and data/*/simulation_info.json holds hashes of the
+# simulated CSVs. A CRLF checkout misses every cache and fails those hash checks.
+* text=auto eol=lf
+
+# The generated CVs keep the LLM's CRLF inside their quoted texts, and their hashes are
+# recorded downstream (e.g. in the encodings' info files): never convert them.
+data/text*/**/*.csv -text
