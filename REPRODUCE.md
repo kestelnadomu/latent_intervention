@@ -119,7 +119,7 @@ uv run pytest tests/test_decoder_example.py tests/test_decoder_package_table.py
 - **Edited by hand in the paper:**
   - The noise-floor row ("Same-state rewrite") that the decoder generators write into Tables 11 and 12 is commented out in the paper.
   - The talent proxies P, L, H, A of `generated/simulation/example_variables.tex` are named P₁–P₄ in the paper.
-- **Figures:** the regenerated PDFs draw the same picture as the paper's; we compared them pixel by pixel at 600 dpi. Their bytes differ in the embedded font subsets.
+- **Figures:** the regenerated PDFs draw the same picture as the paper's; we compared them pixel by pixel. Their bytes differ in the embedded font subsets. In the paper, Figure 4 (`latent_downstream_hist.pdf`) was cropped by hand to a margin 0.09 in narrower on each side.
 
 ### Names in the code
 
