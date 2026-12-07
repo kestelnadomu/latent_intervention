@@ -1,0 +1,51 @@
+{
+  "source": "reports/latent_lab/run-20261027-225936.json",
+  "source_sha256": "b3291d2e801cac8dcacb45800e4d038f8d4fe9127f326c8fd18643d6f961047a",
+  "run_created": "2026-10-27T22:59:36",
+  "run_git_commit": "50d0a852781d41e13ca79e74780078e65f47ff68",
+  "generator_sha256": "36036111c407d2c33f4a44964f2340adc030bc92d4fa10e17ec6200e49adac26",
+  "joint_variables": [
+    "X",
+    "T",
+    "D",
+    "U"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "rows": 17,
+  "psi_fold_fits": 425,
+  "judge_fold_fits": 85,
+  "csv_accuracy_units": "fraction",
+  "display_accuracy_units": "percent",
+  "nll_units": "nats",
+  "sd": "sample standard deviation across five psi seeds (ddof=1)",
+  "best_by_column": {
+    "eval_joint_nll": [
+      "embeddinggemma-768"
+    ],
+    "judge_oof_joint_nll": [
+      "embeddinggemma-768"
+    ],
+    "eval_joint_acc": [
+      "embeddinggemma-768"
+    ],
+    "judge_oof_joint_acc": [
+      "embeddinggemma-768"
+    ]
+  },
+  "references": {
+    "Null model": {
+      "joint_nll": 3.935845262024166,
+      "joint_acc": 0.061
+    },
+    "Bayes-optimal": {
+      "joint_nll": 0.1753930396370331,
+      "joint_acc": 0.936
+    }
+  }
+}

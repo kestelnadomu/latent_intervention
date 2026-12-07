@@ -1,0 +1,33 @@
+{
+  "generation": {
+    "batch_size": 1,
+    "max_new_tokens": 1024
+  },
+  "microbatch": 2,
+  "plan_sha256": "150f6d3122527d3a410e389cdfbcc1bc5b8c69a15be99163df34564504b93687",
+  "preflight_sha256": "acf227cf4f1777844eef8a0044c7b4a895fc2a44e2308c37faadff3167bf52ca",
+  "spec": {
+    "attention_implementation": "eager",
+    "decoder_hidden_size": 1152,
+    "input_scaling": "sqrt_latent_dim",
+    "latent_dim": 768,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "lora_rank": 16,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "name": "google/gemma-3-1b-pt",
+    "prefix_tokens": 16,
+    "projector_hidden": 768,
+    "revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+    "use_lora": true,
+    "variant": "lora-compact"
+  }
+}

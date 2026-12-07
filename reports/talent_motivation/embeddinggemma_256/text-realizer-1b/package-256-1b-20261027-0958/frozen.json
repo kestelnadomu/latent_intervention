@@ -1,0 +1,53 @@
+{
+  "checkpoint_sha256": "0ea2b68b5f90c77e7123d102bedf658feec66673cdd54af28a6fee046f9266ea",
+  "conditioning_eligible": true,
+  "encoder": {
+    "embeddinggemma_latent_dim": 256,
+    "embeddinggemma_max_len": 2048,
+    "embeddinggemma_model_name": "google/embeddinggemma-300m",
+    "embeddinggemma_model_revision": "57c266a740f537b4dc058e1b0cda161fd15afa75"
+  },
+  "evaluation_scope": "development-only",
+  "format_version": 1,
+  "generation": {
+    "batch_size": 1,
+    "max_new_tokens": 1024
+  },
+  "note": "Portable projector+LoRA weights; pinned cached base/tokenizer still required. Diagnostic success is not evidence of faithful counterfactual reconstruction.",
+  "plan_sha256": "8e6ef90c940024ef398baac1969ef215e2bb3ccdb72530306a0957daaab713f1",
+  "prepared_manifest_sha256": "94cd6bd43de83fbbb56b13c846b2077651c39186d88c633903d525407d8698c9",
+  "reload_verified": true,
+  "reports_sha256": {
+    "development.json": "f6c17c4736c4929cddae7b7bcd8b94c783d7d2ac362e84ebbae00222d0e3b156",
+    "plan.json": "5014b8b1399afa1c08bf31f65bba3c45aa159b677be71dccb78341d2a72f63a3",
+    "reload.json": "17128348fa465ac8cc385bb97a4a400ec37db5dee89e9e8bbedde0fc1d0c678b",
+    "training.json": "c4d026074944d79e4d39bd1b2576cf43737baa14cd2458f6f62eccd92d092e75"
+  },
+  "spec": {
+    "attention_implementation": "eager",
+    "decoder_hidden_size": 1152,
+    "input_scaling": "sqrt_latent_dim",
+    "latent_dim": 256,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "lora_rank": 16,
+    "lora_targets": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "name": "google/gemma-3-1b-pt",
+    "prefix_tokens": 16,
+    "projector_hidden": 768,
+    "revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+    "use_lora": true,
+    "variant": "lora-compact"
+  },
+  "used_counterfactual_latent": false,
+  "used_counterfactual_text": false,
+  "used_evaluation_content": false
+}

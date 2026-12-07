@@ -1,0 +1,272 @@
+{
+  "audited_partitions": [
+    "fit",
+    "tune"
+  ],
+  "base_files_sha256": {
+    "decoder": {
+      "added_tokens.json": "50b2f405ba56a26d4913fd772089992252d7f942123cc0a034d96424221ba946",
+      "config.json": "4dd5218cebc4fdea9004b944d34672a2d47f9ef930e3bb16a3fc4bbbe0fcee81",
+      "generation_config.json": "fd9324becc53c4be610db39e13a613006f09fd6ef71a95fb6320dc33157490a3",
+      "model.safetensors": "ee5250f6eb1aa7cfb729dfd4dc8d9964fd772324776c6d00bf2bc674c069cb27",
+      "special_tokens_map.json": "2f7b0adf4fb469770bb1490e3e35df87b1dc578246c5e7e6fc76ecf33213a397",
+      "tokenizer.json": "7d4046bf0505a327dd5a0abbb427ecd4fc82f99c2ceaa170bc61ecde12809b0c",
+      "tokenizer.model": "1299c11d7cf632ef3b4e11937501358ada021bbdf7c47638d13c0ee982f2e79c",
+      "tokenizer_config.json": "4d97b6d876fd05ffaf72c3243231975c50263ad4fc620bc9f0b44be2ca11fa31"
+    },
+    "encoder": {
+      "1_Pooling/config.json": "35bbd47d7fdf1e378db6130bcc668b09d1aa67a7bbf7c8f89a9c71f4cc8ebcc6",
+      "2_Dense/config.json": "0661e5e0b67b8f8408ab31ab5d073a78972fc1dc24a49992a64796557e4f9e53",
+      "2_Dense/model.safetensors": "c327f2acb00149676ade24a75e11eb6ebbd367f9ee050267ba56829d2979f702",
+      "3_Dense/config.json": "8c4575c49353d63fb907878856ba94384635c3b2711fd5b7439e7f71888c66fc",
+      "3_Dense/model.safetensors": "ffb6cc5162e11e2ce6bc2367e121ee3bbbc4e82e1ee26826bd7573d4948d81b8",
+      "added_tokens.json": "50b2f405ba56a26d4913fd772089992252d7f942123cc0a034d96424221ba946",
+      "config.json": "8f863f76e2d9c710cc833dc92efa898c9adfd41031c786507cc6b0e49c2e3e68",
+      "config_sentence_transformers.json": "8eadac15526f83d8950aa8d962a7f4f6e3d678bea71689960194561f33a5f64f",
+      "model.safetensors": "cbf5a78393b6a033e0b8a63a57549964f7ed5c6fbeb4ba0694214f36123f2fd2",
+      "modules.json": "5b5649645fb756dad1a8e2efe7872d3bb32bc00b93c95f276dd17f474eedccdc",
+      "sentence_bert_config.json": "5ea26221ce733ace29a3897360e7c6ac8816b2ca0f7306657d69e594fece7325",
+      "special_tokens_map.json": "2f7b0adf4fb469770bb1490e3e35df87b1dc578246c5e7e6fc76ecf33213a397",
+      "tokenizer.json": "6852f8d561078cc0cebe70ca03c5bfdd0d60a45f9d2e0e1e4cc05b68e9ec329e",
+      "tokenizer.model": "1299c11d7cf632ef3b4e11937501358ada021bbdf7c47638d13c0ee982f2e79c",
+      "tokenizer_config.json": "9076840490613047bc9115963ee96b7702018b0d26ba644240bf856efda93118"
+    }
+  },
+  "conditioning_nll_gap": 0.05965135580506818,
+  "encoder_parity_max_abs": 1.6391277313232422e-07,
+  "generation": {
+    "batch_size": 1,
+    "max_new_tokens": 1024
+  },
+  "gpu_name": "NVIDIA GeForce RTX 2080 Ti",
+  "hidden_size": 1152,
+  "identity": {
+    "config": {
+      "encoder": {
+        "embeddinggemma_latent_dim": 256,
+        "embeddinggemma_max_len": 2048,
+        "embeddinggemma_model_name": "google/embeddinggemma-300m",
+        "embeddinggemma_model_revision": "57c266a740f537b4dc058e1b0cda161fd15afa75"
+      },
+      "evaluation": {
+        "bootstrap_samples": 2000,
+        "bootstrap_seed": 20261027,
+        "examples": 20,
+        "minimum_retrieval_gain": 0.02
+      },
+      "experiment": "talent_motivation_256",
+      "format_version": 1,
+      "generation": {
+        "batch_size": 1,
+        "budget_multiple": 128,
+        "minimum_budget": 1024
+      },
+      "inputs": {
+        "factual": "data/text_talent_motivation/cv_factual.csv",
+        "info": "data/latents/talent_motivation/embeddinggemma_768/z_pairs.info.json",
+        "latents": "data/latents/talent_motivation/embeddinggemma_768/z_pairs.pt",
+        "manifest": "data/latents/talent_motivation/embeddinggemma_768/manifest.json",
+        "pairs": "data/sim_talent_motivation/pair_index.csv",
+        "partition": "data/sim_talent_motivation/partition.csv",
+        "sha256": {
+          "factual": "62f1f1fd67d78957566302655efbedf83f605561cd5c51bdb7db33a12a572ce8",
+          "info": "3f899ff310f4f2f93c12b60a64129a69d753b83c579a369de9da5707df219960",
+          "latents": "110c9bc16ef7f7917e7af647336ecafb0c9e16036af2d60febedf36c1ccfe617",
+          "manifest": "33799b16597056f8f452fd6982df77f46ca404a04d50427f59d11a5eab101d90",
+          "pairs": "b606c87fa8a2ff5bb90d3f5ae1d552bc922c23d8c749b89055c61a5b44ea5ed5",
+          "partition": "b4dcb9202ff4729ade8adb6e6a9df539c336fe91f2231c2b3ec8ca220d68c409"
+        }
+      },
+      "model": {
+        "attention_implementation": "eager",
+        "input_scaling": "sqrt_latent_dim",
+        "latent_dim": 256,
+        "lora_alpha": 32,
+        "lora_dropout": 0.05,
+        "lora_rank": 16,
+        "lora_targets": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "name": "google/gemma-3-1b-pt",
+        "prefix_tokens": 16,
+        "revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29"
+      },
+      "package_1b_source_sha256": {
+        "configs/text_realizer_talent_motivation_256.yaml": "f3c173f20b77e299d2b0990a5e4a4ac76d38bd26f89728a44dae6661d4cc46d2",
+        "configs/text_realizer_talent_motivation_256_gemma1b.yaml": "4c32e445926319a9608fa8448852aaaa56b45a162636090ac41735448ce432e5",
+        "exp/text_realizer_package_1b/__init__.py": "58a444a3e7151eff51c50fe9e6ecf7f2589ba013bdd3a52b768e0bdfab48c7f1",
+        "exp/text_realizer_package_1b/__main__.py": "25f5d874df29e55329cb2d1f224e27e3a1bd097583db90ef8aed3deb1d51b24a",
+        "exp/text_realizer_package_1b/settings.py": "d5e885cb4f711d282ff2a2c68c22e54c46fc659c85a568b5cd2ee2ec04f8a216",
+        "exp/text_realizer_package_1b/workflow.py": "e1eaab509dace999dca511a679f9d9f75017fcc8b522d1855b88ea6c26d9aa0f",
+        "scripts/run_text_realizer_package_1b.sh": "5c372f5b0fbec4600d1efbd7d43a2b503784655f38a6efc722ba5c4aee3b01da",
+        "tests/text_realizer_package_1b/__init__.py": "edaf7c6b65c515eca7c6232379ef4032b6703edad039e30d84856e073d3d0884",
+        "tests/text_realizer_package_1b/test_comparison.py": "782c9c5cfbad20f462b4b5da2c0d1216ab0a296e88932ade16ed0cdf7b63b939"
+      },
+      "paths": {
+        "cache": ".cache/huggingface/hub",
+        "models": "models/talent_motivation/embeddinggemma_256/text-realizer-1b",
+        "prepared": "data/latents/talent_motivation/embeddinggemma_256/text-realizer-prepared",
+        "reports": "reports/talent_motivation/embeddinggemma_256/text-realizer-1b"
+      },
+      "preflight": {
+        "benchmark_steps": 100,
+        "memory_headroom": 0.15,
+        "overfit_character_similarity": 0.95,
+        "overfit_updates": 500,
+        "smoke_updates": 20
+      },
+      "seed": 42,
+      "selection": {
+        "character_gap": 0.02,
+        "nll_gap": 0.05
+      },
+      "split": {
+        "evaluation_count": 1000,
+        "fit_count": 2800,
+        "tune_count": 200
+      },
+      "training": {
+        "checkpoint_every": 25,
+        "clip": 1.0,
+        "effective_batch": 32,
+        "epochs": 30,
+        "gradient_checkpointing": true,
+        "lora_lr": 0.0002,
+        "min_delta": 0.0001,
+        "patience": 5,
+        "precision": "float32",
+        "projector_lr": 0.001,
+        "warmup_fraction": 0.05,
+        "weight_decay": 0.01
+      }
+    },
+    "packages": {
+      "accelerate": "1.10.1",
+      "huggingface-hub": "0.36.2",
+      "numpy": "2.5.4",
+      "peft": "0.17.1",
+      "python": "3.12.12",
+      "rapidfuzz": "3.14.1",
+      "sacrebleu": "2.5.1",
+      "safetensors": "0.8.0",
+      "sentence-transformers": "5.1.2",
+      "torch": "2.6.0+cu124",
+      "transformers": "4.57.6"
+    },
+    "prepared_manifest_sha256": "94cd6bd43de83fbbb56b13c846b2077651c39186d88c633903d525407d8698c9",
+    "source_sha256": {
+      "exp/sim/codebook.yaml": "ef1921d3a125968bb2b7103d2c377b9cfe0b316c7cb08b278db91c97a976a7af",
+      "exp/text_realizer/__init__.py": "fec22e23fa6dd54c532c3dc028b46120b0bc5f10411c29eb469589ef5e08c7e5",
+      "exp/text_realizer/__main__.py": "10f22619e60c16126c3f587c1bac6d99be7c72270462303de59ee13128e1cd42",
+      "exp/text_realizer/campaign.py": "e616b49de005ba206120782406ac8ad85df1a3e86bd2342cbee10542941550cb",
+      "exp/text_realizer/data.py": "1e95eefb76de66550614fb45280a05d63e253bd37f29daaf58259e5d7cc08274",
+      "exp/text_realizer/environment/pyproject.toml": "d152496cf2e72a10306bb9b6a0c026e7626cef650b38eb2084839a76a1018920",
+      "exp/text_realizer/environment/uv.lock": "04b84796cc7cc5f3b37325713386e6147f93fc1368980ff4c1f318563651cfcb",
+      "exp/text_realizer/evaluation.py": "e7bb0a27e11a25b8d0d8563ce20b3661b37bd9888c25b928f44189db0b07e336",
+      "exp/text_realizer/experiment.py": "dff74c23c11dcfd69ef0625f7dd182a5850667a42d4fce257f96f070f1472d27",
+      "exp/text_realizer/facts.py": "d2f40ae0181cf500a74991f10f6b100ec71a92a4ea5cc77e4a6d5bac046f9bef",
+      "exp/text_realizer/inference.py": "446ea5d4b28c13886568fc9a9d6252cb1f920cb3f95bb5b762b0db0189c18421",
+      "exp/text_realizer/oracle.py": "60fd99e56fced2c9179de205dfab52275a6faa19ca772f1bedb93cae6234b0e5",
+      "exp/text_realizer/pilot.py": "8091892e68f253bd1023613bfdafc7521d499cd97d1c1ddcff35c05c0777394b",
+      "exp/text_realizer/pilot_protocol.py": "25581b682edb32859dad41a6c7e9e8003a59fa90fbc77b06558a6a41ac0b51f8",
+      "exp/text_realizer/preflight.py": "4596b667b84a43d596ab7f8324effa6932bf5f7bb321731e389b7d2a7c263afd",
+      "exp/text_realizer/protocol.py": "a602b5da44884a29ebcf03645bfbf2a2a3e6c4ebffe3f59337ec4792b9b57499",
+      "exp/text_realizer/report.py": "8db7975645a7a33cc6bd3c369f997396d073de85a3406fe27f5974db5d87cd15",
+      "exp/text_realizer/runtime.py": "93dd369171655c1850fe57c20ef131f1872ab566948ff50e52d4c1600676744a",
+      "exp/text_realizer/sanity.py": "2048c41afc89df4a26f9c2082da56a9f0b8c050bf992614cf45f4a6a69d25c32",
+      "exp/text_realizer/settings.py": "88883cdb547ad5733da3603a83ca612eace88c8886496df93b858c8c03b81af6",
+      "exp/text_realizer/setup.py": "62a49065b87d314ae62f8bb5604b1d098a070d1803abab2a94bf1e6fa851ff35",
+      "exp/text_realizer_package/__init__.py": "65172d03c9125e96759f0a760e129abecfe78dec2daf088c49420f42fcc18cbe",
+      "exp/text_realizer_package/__main__.py": "a97b2299c43bdef992cbd0a2b2b12b5b131d23b3931a81e7cfdca52b7ce0674d",
+      "exp/text_realizer_package/data.py": "d434df13f52c2c3b5a507db5cf0f826b68714f4698262de55ac11f09e236f9a6",
+      "exp/text_realizer_package/evaluation.py": "9beea608d530bb92f9591ee0b781a3f1aff5d6763c4534eda47a783fb032ce4d",
+      "exp/text_realizer_package/preflight.py": "3da973bdf8645168884b8d60d77cc8b7a67dde40226a4838f3e2add24c8d9bb5",
+      "exp/text_realizer_package/settings.py": "88fc3fd1f66cbf7ff40016a1b0bd86122e5a583ff1c24eeaec44d9fa64311996",
+      "exp/text_realizer_package/training.py": "e8e58aa89494fc25fe160e7a62432db84f7208c413a0fff77137964b52700932",
+      "exp/text_realizer_package/workflow.py": "420bdd75e728e73397b5f477076d97e9a02c218540a811b26cf4ac47bfaffe3d",
+      "latent_lab/encoder.py": "44f1bbe3eec6803e68ca95a3676ed4d6913119f6e9da4b74d996e4d261b98bdf",
+      "scripts/run_text_realizer.sh": "f87db0e705b9e2aeb7c36605c841a9b3837802cfe3a2238a4ba9b0e2b645e7d4",
+      "scripts/run_text_realizer_package.sh": "bbc564f0ce2ef83542598d5cf2342b5842ac950732c6de3f888fc8469e906698",
+      "scripts/run_text_realizer_pilot.sh": "1a4251e057ec0b30c97138f06eff253a50b48f47e7a3ef24b1fe1e832daac2e5",
+      "scripts/setup_text_realizer.sh": "c646ebe463ab78fe979eaad1771a17d548a8ed419a421699379bf4758e01f466",
+      "src/artifact_io.py": "1cf8efb12816b060615aff7ab55ef279acbc847bb07652a8acbf4925696e8d63",
+      "src/config.py": "09bb66109d0b24ea2456d6bf81e317df6c76c4ccf272c35f07f0ef124b28a02f",
+      "src/encoder/__init__.py": "da9da450c57c8fc87ed2366262503db20ad08e741003429a8e49caf882d884e7",
+      "src/encoder/embeddinggemma.py": "b9f6058b92b7fc26ca8282d42d68739ef4fa3b8f614347880ba144a6c3d02037",
+      "src/encoder/progress.py": "f65c12c8e75dc5db921f8e20c13e53f070872261760478d732fb64c40bb5fdfa",
+      "src/encoder/protocols.py": "44408fdee2384ef78afaca1948d179c8d5ad09cedabdc03904f478be889dda4b",
+      "src/text_realizer/__init__.py": "b1f44fcf5569fb8abfc9445bd0a56271f07aa0f4d239b0606f7cb96b4137f5cc",
+      "src/text_realizer/artifacts.py": "77304e6b710c38613a889cc6eb2578184b34f6be8703f04be9fcf5a05e1703cc",
+      "src/text_realizer/generation.py": "9726745279c129993a0749409a56cd8f1f3db7a5724e2ea9fb52c684b4bde6be",
+      "src/text_realizer/metrics.py": "598de2d5534398058ea452b481faef7f2b127f6e105edae8e90ca1498509f64c",
+      "src/text_realizer/model.py": "50a00246581196eb2c5c0dae6a0195dd42146a98641a975f2a58575468f5dad2",
+      "src/text_realizer/training.py": "4d59e797747ef1d569a5f3f2d0b88a598d7a38c36f82f7eec4b4a0c345bff811",
+      "tests/text_realizer/conftest.py": "6c7bb3c7800e60e945f09b55b091e5153d631bb0a14d07fa5039d9fb5cb70880",
+      "tests/text_realizer/test_artifacts.py": "82f1ce3f807df4b50f99d15328fb005acd0a224b16b580c4655125601eab56c8",
+      "tests/text_realizer/test_data.py": "9f8d9c6c583c688d558343c84be0846818d8bf2263e0338452c9d20fd44eb6ae",
+      "tests/text_realizer/test_evaluation.py": "43d19da825e984743da94329b021769d8b18fe0efebb4a476233dff837ac59fa",
+      "tests/text_realizer/test_integration.py": "51541a1317d737aaa91fba37ac83d4692a2de84969920d00565c4b36073d4130",
+      "tests/text_realizer/test_integration_1b.py": "df9d408fbe59551a9bf78bd57ebbe8c2da6774137713e31cdfdcb6047a952a6b",
+      "tests/text_realizer/test_model.py": "d53f28cce3ac5e52494974d80a9585d63fe0c8ee498c51cfe9077ed11f8fb031",
+      "tests/text_realizer/test_pilot.py": "e97161f03373a8b3c4aa92002e9926412b2dbf2e8507093c4014bacc736c0820",
+      "tests/text_realizer/test_workflow.py": "93d827c52e0c0b12b93e5b0dd5beabb54e3661e820ef2792cc548c40fbd3ea29",
+      "tests/text_realizer_package/__init__.py": "11d1d356638d0e1c51875c05c9d1d50e5263e5281a29acd3e8b1ace7b7fe88c1",
+      "tests/text_realizer_package/conftest.py": "a05ddd2632a2cb5ae321778e1536dca11d0667ecd115c71de68242b2a12349b6",
+      "tests/text_realizer_package/test_data.py": "31fb4afa7e3a2008c7cefab695be4662af2ccc1a8a0bf009f7f43cea6a59db9d",
+      "tests/text_realizer_package/test_training.py": "cd16e83f4411750635fdcf736aeadbd3d5e1ab7bd82a6243e5d156f330876839",
+      "tests/text_realizer_package/test_workflow.py": "476221fca2be3cb9dc082e303838180b02622f6a522d171bbc98331903aa591b"
+    }
+  },
+  "joint_evaluation_peak_reserved_bytes": 5521801216,
+  "memory_measurements": [
+    {
+      "microbatch": 1,
+      "peak_reserved_bytes": 6689914880,
+      "safe": true,
+      "total_bytes": 11539054592
+    },
+    {
+      "microbatch": 2,
+      "peak_reserved_bytes": 8977907712,
+      "safe": true,
+      "total_bytes": 11539054592
+    }
+  ],
+  "microbatch": 2,
+  "native_checks": {
+    "attention_implementation": "eager",
+    "cache_test_sequence_length": 515,
+    "cached_logits_max_abs": 3.24249267578125e-05,
+    "deterministic_generation": true,
+    "frozen_parameters_unchanged": true,
+    "lora_gradient": true,
+    "native_embedding_scaling": true,
+    "projector_gradient": true,
+    "sliding_window": 512
+  },
+  "overfit_character_similarity": [
+    1.0,
+    1.0
+  ],
+  "ready": true,
+  "reload_verification_sha256": "a42dc7b6dac18e31e55c7328d2f1e670e5434359b926f759e3f401238893f286",
+  "resume_verified": true,
+  "seconds_per_generated_cv": 40.330875135958195,
+  "seconds_per_optimizer_update": 17.808061705380677,
+  "seconds_per_validation_cv": 0.38087302446365356,
+  "smoke_nll_after": 1.3863040567031635,
+  "smoke_nll_before": 3.027243327624692,
+  "token_lengths_cv_including_eos": {
+    "max": 486,
+    "median": 405,
+    "min": 332,
+    "p95": 441
+  },
+  "tokenizer_raw_roundtrip_mismatches": 0
+}
