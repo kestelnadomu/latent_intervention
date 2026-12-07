@@ -5,6 +5,10 @@ This experiment trains `D_text(z)` to reconstruct complete CVs from the existing
 `g`, which predicts structured attributes. EmbeddingGemma, canonical vectors,
 LangVAE baselines, and `h_Z` remain unchanged.
 
+Full completed JSON reports, including generated CVs, are available through the
+[published results index](decoder_results.md). Reading the saved metrics needs
+neither a GPU nor the model weights.
+
 The decoder is pretrained Gemma 3 270M plus a learned 16-token prefix, optionally
 with LoRA. It receives only `z` at inference. Exact recovery is an empirical goal,
 not a guarantee: embeddings can omit distinctions in the original CV. Fluent
@@ -30,6 +34,16 @@ correction are deliberately excluded from this first campaign.
 The pilot completed on 2026-10-16. Its [results and interpretation](text_realizer_gemma1b_results.md)
 record the negative reconstruction result, conditioning diagnostics, numerical
 caveats, and preserved checkpoints. The 270M decoder remains the reference.
+The 1B-specific code, configuration, launcher, and tests were restored to the
+active tree on 2026-10-21 for Git transfer. Checkpoints, prepared caches, and
+reports remain in the [decoder archive](../../.archive/README.md); report JSONs
+are tracked, while checkpoints and prepared caches stay local. The
+commands in this section reproduce a historical, negative-result pilot; they
+require its pinned 270M development bundle and tune report to be restored to
+their original paths. Neither decoder's weights are included in Git.
+Restoring the code changes the source identity, so the completed 2026-10-15
+pilot is a historical result, not a run to resume under the new source tree.
+Use a new run ID for any reproduction or follow-up.
 
 `configs/text_realizer_embeddinggemma_768_gemma1b.yaml` defines an audit-informed
 follow-up, **not** a continuation or replacement of the completed 270M campaign.
@@ -59,7 +73,7 @@ identical. Fit/tune targets have at most 486 tokens (503 including prefix/BOS),
 below the 512-token boundary. Thus the longer-forward discrepancy does **not**
 by itself show that the historical reconstruction scores were wrong. Evidence
 is preserved in
-`reports/talent/embeddinggemma_768/text-realizer/1b-pilot-compatibility-20261015/270m-attention-real-cvs.json`.
+`.archive/artifacts/reports/talent/embeddinggemma_768/text-realizer/1b-pilot-compatibility-20261015/270m-attention-real-cvs.json`.
 The corrected launch `cv-text-1b-pilot-20261015-1026` initially ran preflight only.
 After explicit authorization, its single training run started on 2026-10-15 at
 approximately 15:02 Berlin time and completed with tune evaluation and reload
@@ -78,6 +92,10 @@ tr_python=exp/text_realizer/environment/.venv/bin/python
 tr_config=configs/text_realizer_embeddinggemma_768_gemma1b.yaml
 # Requires personally accepted model terms; never accepts them automatically.
 "$tr_python" -m exp.text_realizer.setup --config "$tr_config" --download-models
+
+# Optional real-1B numerical check after caching the pinned model and selecting a GPU.
+TEXT_REALIZER_1B_GPU_TESTS=1 "$tr_python" -m pytest -q -s \
+  tests/text_realizer/test_integration_1b.py
 
 # Detached preflight only; one explicitly selected physical GPU.
 bash scripts/run_text_realizer_pilot.sh cv-text-1b-pilot-v1 0
@@ -290,7 +308,7 @@ ID-aligned `[N, 768]` tensor. Paired canonical artifacts are rejected.
 
 ```bash
 "$tr_python" -m exp.text_realizer generate \
-  --checkpoint models/talent/embeddinggemma_768/text-realizer/cv-text-v1/selected/seed-42.pt \
+  --checkpoint models/talent/embeddinggemma_768/text-realizer/cv-text-v1-20261012-1719/selected/seed-42.pt \
   --latents edited_vectors.pt --device cuda:0 --output generated_cvs.json
 ```
 
