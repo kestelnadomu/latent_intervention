@@ -13,7 +13,7 @@
 The trade-off reads the run report. The gap, triangle and downstream figures recompute the edits
 from the cached fits without refitting; their gap closed (against the report) and region
 means (against the notebook's cached fairness evaluation) per renderer and seed must match. Writes
-to ``overleaf_paper/figures/``:
+to ``overleaf/figures/``:
 
     uv run --with matplotlib==3.10.3 python scripts/latent_figures.py
 """
@@ -35,7 +35,7 @@ from latent_lab import Encoder, LinearSCM, Pipeline, mean_predict  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/latent_lab/run-20261030-183501.json"
-FIGURES = ROOT / "overleaf_paper/figures"
+FIGURES = ROOT / "overleaf/figures"
 CACHE = ROOT / "models/latent_lab"
 DATA = ROOT / "data/sim_talent_motivation"
 CODEBOOK = ROOT / "exp/sim_talent_motivation/codebook.yaml"
@@ -74,6 +74,7 @@ def isolated(r: dict) -> bool:
 
 def save(fig, name: str) -> None:
     # No creation date: the same inputs give the same PDF bytes.
+    FIGURES.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIGURES / name, bbox_inches="tight", metadata={"CreationDate": None})
     print(f"wrote {FIGURES / name}")
 
