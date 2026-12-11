@@ -1,309 +1,306 @@
 # Reproducing the paper
 
-How to reproduce the results of *Debiasing Text Representations with Modular Latent-Space
-Operations* (FAccT 2026) from this repository.
+This repository reproduces the results of *Debiasing Text Representations with Modular Latent-Space Operations* (FAccT 2026).
+The experiment edits the encodings of simulated CVs.
+A structural causal model draws a state for each simulated person, an LLM writes a CV from that state, and EmbeddingGemma encodes the CV into a latent `z`.
+Readers, renderers and an operator then edit `z` as if the person's region of origin had been different.
 
-There are three levels. Each one starts from what the previous one produces:
-
-| Level | What it reproduces | Needs | Time |
-| --- | --- | --- | --- |
-| [1. Regenerate the outputs](#1-regenerate-the-papers-outputs) | Every table, figure and number in the paper, from the committed run reports and fitted models | CPU | about 1 hour, mostly one script |
-| [2. Rerun the experiment](#2-rerun-the-experiment) | The run reports, from the committed data and encodings | CPU | with the committed fits, mostly evaluation (about 40 minutes for the paper's state version); several hours if everything is refitted |
-| [3. Regenerate the data and the decoders](#3-regenerate-the-data-and-the-decoders) | The simulated states, the CVs, their encodings and the CV decoders | LLM API access (billed), the gated Gemma models, GPUs for the decoders | see below |
+The reproduction follows the experiment in seven steps.
+Steps 1 to 3 create the data, step 4 runs the experiment, and steps 5 to 7 produce the tables and figures.
+`data.zip` contains the outputs of every step of the paper's run, and `decoder_weights.zip` the trained decoders, so you can start at any step.
+To check the paper's numbers without refitting anything, set up the environment and go straight to step 5.
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.12 and every dependency are pinned in
-`uv.lock`. Unzip `latent_intervention_code.zip` and `latent_intervention_data.zip` into the same
-folder, or clone the repository. Both zips unpack into `latent_intervention/`. The code zip holds
-the code, configurations and tests. The data zip (about 1.6 GB) holds `data/` (the simulated
-states, the CVs and their encodings), `models/latent_lab/` (the fitted models), `reports/` (the
-run reports and records) and `docs/experiments/results/`. Run all commands from the repository
-root:
+Unzip `code.zip` and `data.zip` into the same folder.
+Both unpack into `latent_intervention/`, which then holds the code and the data side by side.
+Run every command from inside that folder.
+
+The environment needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and the pinned dependencies of `uv.lock`.
 
 ```bash
+# Create the environment
 uv sync --extra dev --frozen
 ```
 
-**Tests** (Linux or macOS; a few modules use `fcntl`). The decoder tests need the decoder's own
-environment (step 5 of level 3):
+The fitted models in `models/latent_lab/` are cached under hashes of the source files.
+Keep the line endings of all files as they are (LF), or the cache misses and the models are fitted again.
+
+## Step 1: simulate the people
+
+The structural causal model of `exp/sim_talent_motivation/config.yaml` draws 4,000 people: their region of origin, talent, degree, university, motivation, the four talent proxies and their qualification.
+For every person it also draws an intervention on the region of origin and computes the counterfactual state.
+The simulation is seeded.
 
 ```bash
-uv run pytest --ignore-glob='tests/text_realizer_package*'
-exp/text_realizer/environment/.venv/bin/python -m pytest tests/text_realizer* tests/test_cv_*.py
+# Simulate the states; writes data/sim_talent_motivation/
+uv run python -m exp.sim.run simulate --config exp/sim_talent_motivation/config.yaml
 ```
 
-**Line endings.** The fitted models are cached under keys that hash the bytes of the
-`latent_lab` sources. The simulation's provenance file also holds hashes of the simulated CSVs.
-Every text file therefore has LF line endings: the zip holds them that way, and in a git clone
-`.gitattributes` checks them out so, Windows included. Do not convert them. If you see cache
-misses or a "simulation_info.json is incompatible" error after a git checkout, check that
-`git ls-files --eol latent_lab` shows `w/lf` throughout.
+## Step 2: write the CVs
 
-matplotlib is not in the lock file. The figure scripts add it with
-`uv run --with matplotlib==3.10.3`.
+An LLM writes one CV per person from its state, and for the 1,000 test people a second CV from the counterfactual state.
+Two more sets help the evaluation: 500 CVs with paraphrased wording, and 200 rewrites that only change the country.
+We used `gpt-5.4` on Azure OpenAI at temperature 0, which costs money and gives different texts on every new run.
+Everything after this step changes if you regenerate the CVs.
 
-## 1. Regenerate the paper's outputs
-
-None of these steps fits a model. The scripts write into `overleaf/`, the paper's LaTeX tree,
-which is not part of this repository, and create the directories they need.
-
-### Main text
-
-Tables 1–4 were typed from the run report
-[`reports/latent_lab/run-20261030-183501.json`](reports/latent_lab/run-20261030-183501.json), the
-report the notebook [`experiment.ipynb`](experiment.ipynb) wrote for the paper's run. That report
-predates two of the metrics. [`scripts/latent_extra_metrics.py`](scripts/latent_extra_metrics.py)
-computes them, together with one number in the text, from the same fits.
-
-| In the paper | Source |
-| --- | --- |
-| Table 1, reader accuracy | report: `psi` (d = 768), `robustness` (held-out wording) |
-| Table 2, renderers in isolation | report: `summary`, rows `S1`, trained on `ψ(z)`, tested on `true s`, target `true s'`; the shift column is `relative_shift` in the extra metrics |
-| Table 3, estimation gap | report: `summary`, rows `S1` |
-| Table 4, counterfactual fairness | the notebook's fairness cell (Section 7 of the notebook), cached in `models/latent_lab/fairness-ba0dc132138de727.pt` |
-| Figure 3 (a), (b); Figure 4 | `scripts/latent_figures.py`, below |
-| Section 5: "0.86 vs. 0.43" and "12 %" | extra metrics: `relative_shift` of OT flow and editor (Table 2's rows); `off_direction_share` of OT flow |
-
-The extra metrics are already committed as
-[`reports/latent_lab/run-20261030-183501-extra.csv`](reports/latent_lab/run-20261030-183501-extra.csv).
-To recompute them:
+Any OpenAI-compatible endpoint works.
+Set `llm.base_url` in `exp/sim_talent_motivation/config.yaml` to your endpoint, and put the key in a file `.env` as `AZURE_OPENAI_API_KEY=...`.
 
 ```bash
-uv run python scripts/latent_extra_metrics.py   # about 40 minutes on a laptop CPU, mostly the OT flow
+CFG=exp/sim_talent_motivation/config.yaml
+
+# Factual CVs x (4,000 calls)
+uv run python -m exp.sim.run generate-texts --config $CFG
+
+# Counterfactual CVs x' (1,000 calls)
+uv run python -m exp.sim.run generate-counterfactual-texts --config $CFG
+
+# Rewrites with another country of the same region (200 calls)
+uv run python -m exp.sim.run generate-floor-texts --config $CFG
+
+# CVs with paraphrased wording (500 calls)
+uv run python -m exp.sim.run generate-held-out-texts --config $CFG
+
+# Check the CVs against their prompts
+uv run python -m exp.sim.run validate-pairs --config $CFG
 ```
 
-The script runs the notebook's cells up to the evaluation. Every fit loads from
-`models/latent_lab`, and it stops at a cache miss rather than refit. It then evaluates the main state
-version S1. Before writing anything, it checks that every metric the report also holds comes out
-the same (in our run they agreed to within 1.2e-6).
+The CVs go to `data/text_talent_motivation/`.
+A stage that stops resumes where it left off.
 
-Figures 3 and 4:
+## Step 3: encode the CVs
+
+EmbeddingGemma-300m encodes every CV into a 768-dimensional latent.
+The model is gated on Hugging Face: accept its terms there and log in with `hf auth login` first.
+The encoding runs on Linux inside `tmux`.
 
 ```bash
+# Install the encoder and encode; writes data/latents/talent_motivation/embeddinggemma_768/
+bash scripts/setup_embeddinggemma.sh
+bash scripts/run_talent_motivation_encoding.sh
+```
+
+The narrower widths (d = 128, 256, 512) are prefixes of these latents and need no extra run.
+
+The encoder comparison of the appendix also needs Nomic Embed v1.5, Qwen3-Embedding-0.6B and LangVAE.
+Qwen3 has its own environment, and the runs go one at a time.
+
+```bash
+# Encodings for the encoder comparison
+bash scripts/setup_qwen3.sh
+for e in nomic qwen3 langvae; do bash scripts/run_talent_motivation_encoding.sh "$e"; done
+```
+
+## Step 4: run the experiment
+
+The notebook `experiment.ipynb` is the whole experiment.
+It fits the readers ψ and ψ_eval, searches their settings, fits the renderers and the downstream predictor π, and evaluates all of them.
+The package behind it is described in `latent_lab/README.md`.
+
+```bash
+# Open the notebook and run all cells
+uv run --with jupyter jupyter lab
+```
+
+Every fit is cached in `models/latent_lab/`.
+With the included caches, all models load instead of being fitted, on Apple silicon and on x86.
+Only the evaluation runs again, because the code gained a metric after the paper's run.
+This takes about 40 minutes on a laptop CPU for the state version S1 that the paper reports, and longer for the versions S2 to S4 that the notebook also evaluates.
+Fitting the paper's part from scratch took about 3 hours on an M2 Pro.
+
+The last cell writes a new run report to `reports/latent_lab/run-<timestamp>.json`.
+The paper's run is `reports/latent_lab/run-20261030-183501.json`.
+
+The rerun also adds a second `fairness-*.pt` file to `models/latent_lab/`.
+The figure script of step 5 expects only one, so remove the new file before you draw the figures.
+
+For the encoder comparison, set `ALL_ENCODERS = True` in Section 2 of the notebook before running it.
+The readers are then fitted on all 17 latent spaces of step 3; all of them load from the cache.
+
+## Step 5: tables and figures of the main text
+
+The scripts write into `overleaf/`, the paper's LaTeX folder, and create it if needed.
+Figures need matplotlib, which the commands add on the fly.
+
+Tables 1 to 4 were typed from the paper's run report.
+Two metrics came after that run: the relative shift of Table 2, and the share of OT-flow edits off the target direction (the "12%" of Section 5).
+This script computes them from the same fits and first checks that all other metrics match the report.
+Its result is already included as `reports/latent_lab/run-20261030-183501-extra.csv`.
+
+```bash
+# Extra metrics (about 40 minutes, mostly the OT flow)
+uv run python scripts/latent_extra_metrics.py
+```
+
+The figures are drawn from the included fits.
+
+```bash
+# Figures 3a, 3b and 4; writes to overleaf/figures/
 uv run --with matplotlib==3.10.3 python scripts/latent_figures.py
 ```
 
-This writes `latent_tradeoff.pdf` (Figure 3a), `latent_triangle.pdf` (Figure 3b) and
-`latent_downstream_hist.pdf` (Figure 4) to `overleaf/figures/`. It also writes
-`latent_gap.pdf` and `latent_downstream.pdf`, which the paper does not use. The script recomputes
-the edits from the committed fits. It stops if its gap closed differs from the report's, or if
-its region means differ from the cached fairness evaluation.
-
-To read a report row in Python:
+To look up a table cell, read the report's summary.
+This example selects the rows of Tables 2 and 3: the state version S1, renderers trained on ψ(z), tested on the true state and the true target.
 
 ```python
 import json
 import pandas as pd
 
+# The paper's run report
 report = json.load(open("reports/latent_lab/run-20261030-183501.json", encoding="utf-8"))
 summary = pd.DataFrame(report["summary"])
+
+# Each metric has a "<metric> | mean" and a "<metric> | std" column over five seeds
 summary[(summary.S == "S1") & (summary.train == "ψ(z)") & (summary.test == "true s") & (summary.target == "true s'")]
 ```
 
-Each metric has a `<metric> | mean` and a `<metric> | std` column, taken over the five seeds.
-The paper reports accuracies in percent.
+Table 1 comes from the report's `psi` and `robustness` entries.
+Table 4 comes from the fairness cell of the notebook, cached in `models/latent_lab/fairness-ba0dc132138de727.pt`.
 
-### Appendix
+The code uses other names than the paper.
+The region of origin O is `X`, and the talent proxies P1 to P4 are `P`, `L`, `H` and `A`.
+The renderers Editor, OT editor, State flow, OT flow, State effect and Group OT are `editor`, `ot_editor`, `flow`, `ot_flow`, `state_effect` and `group_ot`.
+Fidelity is `joint_acc`.
 
-| In the paper | Command | Reads |
-| --- | --- | --- |
-| Simulation: pools, prompts, worked example | `uv run python -m exp.sim.paper_appendix --config exp/sim_talent_motivation/config.yaml --output overleaf/generated/simulation` | the simulation config, data and text pools |
-| Encoder: Table 7 | `uv run --with matplotlib==3.10.3 python scripts/encoder_comparison_table.py` | `reports/latent_lab/run-20261027-225936.json` (the 17-space encoder comparison) |
-| Latent operation results: Tables 8–10 | typed from the run report (`robustness`, `search`, `summary`); Table 10's shift and Cramér's V columns from the extra metrics | |
-| Decoder: Table 11 | `uv run python -m exp.paper_tables.decoder_package_table --output overleaf/tables/decoder.tex` | `docs/experiments/results/decoder_package_*_v1.json` |
-| Decoder: Tables 12 and 13 | `uv run python -m exp.paper_tables.decoder_renderers_table --output overleaf/tables/decoder_renderers.tex` | the same |
-| Decoder: worked example | `uv run python -m exp.paper_tables.decoder_example` | `reports/talent_motivation/text-realizer-evaluation/package-v1/scores/comparisons.jsonl` |
+## Step 6: simulation and encoder tables of the appendix
 
-The encoder script writes Table 7 to `overleaf/tables/encoder_decoder.tex`. It also writes
-`overleaf/figures/encoder_comparison.pdf`, which the submitted paper does not include. It also writes a Markdown/CSV record of the table to
-`reports/latent_lab/encoder-comparison-20261027/`.
-
-The decoder generators use only the standard library. Their tests:
+The appendix shows the text pools, the prompts and a worked example of the simulation.
 
 ```bash
-uv run pytest tests/test_decoder_example.py tests/test_decoder_package_table.py
+# Simulation appendix; writes to overleaf/generated/simulation/
+uv run python -m exp.sim.paper_appendix --config exp/sim_talent_motivation/config.yaml --output overleaf/generated/simulation
 ```
 
-### Known differences from the submitted paper
-
-- **Edited by hand in the paper:**
-  - The noise-floor row ("Same-state rewrite") that the decoder generators write into Tables 11 and 12 is commented out in the paper.
-  - The talent proxies P, L, H, A of `generated/simulation/example_variables.tex` are named P₁–P₄ in the paper.
-- **Figures:** the regenerated PDFs draw the same picture as the paper's; we compared them pixel by pixel. Their bytes differ in the embedded font subsets. In the paper, Figure 4 (`latent_downstream_hist.pdf`) was cropped by hand to a margin 0.09 in narrower on each side.
-
-### Names in the code
-
-| Paper | Code |
-| --- | --- |
-| region of origin O | `X` |
-| talent proxies P₁–P₄ | `P`, `L`, `H`, `A` |
-| reader ψ, judge ψ_eval, downstream predictor π | `psi`, `judge`, `pi` |
-| state s = (O, T, D, U) | state version `S1` |
-| Editor, OT editor, State flow, OT flow, State effect, Group OT | `editor`, `ot_editor`, `flow`, `ot_flow`, `state_effect`, `group_ot` |
-| fidelity, gap closed, energy distance, relative shift | `joint_acc`, `gap_closed`, `energy`, `relative_shift` |
-
-## 2. Rerun the experiment
-
-[`experiment.ipynb`](experiment.ipynb) is the whole experiment, driving the `latent_lab` package
-(see [`latent_lab/README.md`](latent_lab/README.md)). Run all cells, for example in
+Table 7 compares the 17 latent spaces.
+By default it reads the included encoder-comparison run, `reports/latent_lab/run-20261027-225936.json`.
 
 ```bash
-uv run --with jupyter jupyter lab
-```
+# Table 7; writes overleaf/tables/encoder_decoder.tex
+uv run --with matplotlib==3.10.3 python scripts/encoder_comparison_table.py
 
-Every fit goes through `latent_lab.cache.cached`. If `models/latent_lab` holds a fit under the same
-key, the notebook loads it; otherwise it fits the model and saves it. The key hashes the bytes of
-the `latent_lab` sources, the code of the notebook function that fits the model, and its inputs.
-Editing either refits whatever depends on it. The last cell writes a new run report,
-`reports/latent_lab/run-<timestamp>.json`.
-
-- **With the committed fits:** every reader, the grid search, every renderer and π load from the
-  cache, on Apple silicon and on x86 alike. The narrower EmbeddingGemma widths (d = 128, 256, 512)
-  are renormalized prefixes whose floats differ between the two platforms in the last bits, so the
-  cache holds their readers for both.
-- **Recomputed:** the evaluation (Section 7 of the notebook) and the fairness evaluation are not in
-  the cache under their current keys, because `latent_lab`'s evaluation gained the relative shift
-  after the paper's run. A rerun computes them again, mostly the evaluation: about 40 minutes on a
-  laptop CPU for S1, the state version the paper reports. The notebook also evaluates the state
-  versions S2–S4, which the paper does not report; their fits are committed too.
-- **Second fairness file:** the fairness evaluation then adds a second `fairness-*.pt` to
-  `models/latent_lab`. `scripts/latent_figures.py` expects exactly one, so run it before the rerun
-  or remove the new file afterwards.
-- **Refitting everything:** for the paper's part (readers, grid search, the 60 renderers of S1, and
-  their evaluation) this took about 3 hours on the M2 Pro (Appendix "Compute and Wall-Clock Time").
-  S2–S4 add 90 more renderers.
-
-### Encoder comparison (Table 7)
-
-Set `ALL_ENCODERS = True` in Section 2 of the notebook. ψ and ψ_eval are then fitted on all 17
-latent spaces: Nomic Embed v1.5 (d = 64–768), Qwen3-Embedding-0.6B (32–1024), EmbeddingGemma-300m
-(128–768) and LangVAE (128). All 102 readers load from the cache. In our check, Section 3 then
-reproduced the reader table of
-[`reports/latent_lab/run-20261027-225936.json`](reports/latent_lab/run-20261027-225936.json) to
-within 3e-7. Table 7 is made from the new report with
-
-```bash
+# Or from your own run of step 4 with ALL_ENCODERS = True
 uv run --with matplotlib==3.10.3 python scripts/encoder_comparison_table.py --report reports/latent_lab/run-<timestamp>.json
 ```
 
-How that comparison was run on our cluster is recorded in
-`reports/latent_lab/encoder-comparison-20261027/`.
+Tables 8 to 10 were typed from the paper's run report and the extra metrics of step 5.
 
-## 3. Regenerate the data and the decoders
+## Step 7: the CV decoders of the appendix
 
-The committed data are the ones the paper used. Regenerating the texts calls an LLM and gives
-different texts, and everything downstream then changes.
+Four decoders map a latent back to a CV: Gemma 3 270M and Gemma 3 1B, each at d = 256 and d = 768.
+Each one trains a projector and LoRA adapters on the factual training CVs, with the base model frozen.
+Training and decoding need Linux with CUDA GPUs and the gated Gemma models.
+The tables at the end of this step only need a CPU.
 
-1. **Simulated states** (free, seeded):
-   `uv run python -m exp.sim.run simulate --config exp/sim_talent_motivation/config.yaml`.
-   This writes `data/sim_talent_motivation/`.
-2. **CVs** (billed LLM calls at temperature 0, on an Azure OpenAI deployment of `gpt-5.4`). Set
-   `llm.base_url` in `exp/sim_talent_motivation/config.yaml` to your endpoint (any
-   OpenAI-compatible one works; the deployment name is the `model` in the prompt YAMLs), and put
-   the key in an ignored `.env` file as `AZURE_OPENAI_API_KEY=...`. The template and persona pools
-   in `data/text/` are reused, not generated again.
+The decoders have their own environment.
 
-   ```bash
-   CFG=exp/sim_talent_motivation/config.yaml
-   uv run python -m exp.sim.run generate-texts --config $CFG                 # x, 4,000 calls
-   uv run python -m exp.sim.run generate-counterfactual-texts --config $CFG  # x', 1,000 calls
-   uv run python -m exp.sim.run generate-floor-texts --config $CFG           # noise floor, 200 calls
-   uv run python -m exp.sim.run generate-held-out-texts --config $CFG        # held-out wording, 500 calls
-   uv run python -m exp.sim.run validate-pairs --config $CFG                 # coverage and grounding
-   ```
+```bash
+# Decoder environment and the Gemma models
+bash scripts/setup_text_realizer.sh --download-models
+PY=exp/text_realizer/environment/.venv/bin/python
+```
 
-   The output is `data/text_talent_motivation/`. A stage that stops resumes from the next ID.
-3. **Encodings** with EmbeddingGemma-300m at d = 768 (Linux with tmux). The model is gated: accept
-   its Gemma terms on Hugging Face and log in with `hf auth login` first.
+Train the four decoders, one per GPU.
+Each run first passes the tests and a GPU check, and `--resume` continues a stopped run.
+To skip training, unzip `decoder_weights.zip` into the repository folder instead; it contains our trained weights.
 
-   ```bash
-   bash scripts/setup_embeddinggemma.sh
-   bash scripts/run_talent_motivation_encoding.sh
-   ```
+```bash
+# d = 256: training data, then Gemma 3 270M on GPU 0 and Gemma 3 1B on GPU 1
+$PY -m exp.text_realizer_package prepare
+bash scripts/run_text_realizer_package.sh package-256 0
+bash scripts/run_text_realizer_package_1b.sh package-256-1b 1
 
-   This writes `data/latents/talent_motivation/embeddinggemma_768/` with hashes of its inputs and
-   outputs. `latent_lab.Encoder` derives the narrower widths from it.
-4. **Encodings of the encoder comparison** with Nomic Embed v1.5, Qwen3-Embedding-0.6B and LangVAE
-   (Linux with tmux; Qwen3 runs in its own environment, `bash scripts/setup_qwen3.sh`):
+# d = 768: training data, then both models on GPUs 2 and 3
+$PY -m exp.text_realizer_package_768 prepare
+bash scripts/run_text_realizer_package_768.sh 270m package-768-270m 2
+bash scripts/run_text_realizer_package_768.sh 1b package-768-1b 3
+```
 
-   ```bash
-   for e in nomic qwen3 langvae; do bash scripts/run_talent_motivation_encoding.sh "$e"; done
-   ```
+For Table 11, every decoder decodes the 1,000 test people twice: from the true counterfactual latent φ(x'), and from the latent the OT flow predicts.
+The evaluation has its own environment as well.
 
-   One run at a time. Each run validates its inputs, checks the model on a few texts, then
-   encodes inside the tmux session `encode-talent-motivation` and logs to
-   `reports/talent_motivation/encoding/<run>/run.log`. This writes
-   `data/latents/talent_motivation/{nomic_768,qwen3_1024,langvae}/`; the records of our runs are
-   in `reports/talent_motivation/encoding/`.
-5. **CV decoders** (Appendix "Decoder"; Linux with CUDA GPUs). Four decoders map a latent back to a
-   CV: Gemma 3 270M and Gemma 3 1B (gated, like EmbeddingGemma) at d = 256 and d = 768. Each trains
-   a projector and LoRA adapters on the factual CVs of the training pool; the base model stays
-   frozen. The code is in `exp/text_realizer*` and `src/text_realizer`, with its own pinned
-   environment in `exp/text_realizer/environment/`. Every run first passes the CPU tests, then a
-   GPU preflight, and can be resumed with `--resume`.
+```bash
+# Evaluation environment and inputs
+bash scripts/setup_text_realizer_package_eval.sh export
+exp/text_realizer_package_eval/environment/.venv/bin/python -m exp.text_realizer_package_eval prepare --allow-oracle-evaluation
+bash scripts/setup_text_realizer_package_eval.sh decode --download-models
 
-   ```bash
-   bash scripts/setup_text_realizer.sh --download-models   # environment and the gated Gemma models
-   PY=exp/text_realizer/environment/.venv/bin/python
-   $PY -m exp.text_realizer_package prepare                # d = 256 training data
-   bash scripts/run_text_realizer_package.sh package-256 0            # Gemma 3 270M, GPU 0
-   bash scripts/run_text_realizer_package_1b.sh package-256-1b 1      # Gemma 3 1B, GPU 1
-   $PY -m exp.text_realizer_package_768 prepare            # d = 768 training data
-   bash scripts/run_text_realizer_package_768.sh 270m package-768-270m 2
-   bash scripts/run_text_realizer_package_768.sh 1b package-768-1b 3
-   ```
+# Decode with all four decoders, one per GPU
+bash scripts/run_text_realizer_package_eval.sh 256-270m cuda:0
+bash scripts/run_text_realizer_package_eval.sh 256-1b cuda:1
+bash scripts/run_text_realizer_package_eval.sh 768-270m cuda:2
+bash scripts/run_text_realizer_package_eval.sh 768-1b cuda:3
+```
 
-   Our training records are in `reports/talent_motivation/embeddinggemma_*/text-realizer*/package-*/`.
-   The trained weights land in `models/talent_motivation/embeddinggemma_*/text-realizer*/<run>/inference/`.
-   Ours (projector and LoRA, 47–111 MB each) are in `decoder_weights.zip`, published with this
-   archive. To evaluate them without training, unzip it in the repository root; that puts them at
-   the paths `configs/text_realizer_package_eval.yaml` names. They are Gemma model derivatives:
-   see `models/talent_motivation/NOTICE.md` in that zip.
+Then score the decoded CVs against x'.
 
-   **Table 11 (package-v1):** decode the 1,000 test units from the oracle φ(x') and from the
-   predicted (OT flow) latents, then score them.
+```bash
+# Text similarity and fact accuracy
+$PY -m exp.text_realizer_package_eval score
 
-   ```bash
-   bash scripts/setup_text_realizer_package_eval.sh export
-   exp/text_realizer_package_eval/environment/.venv/bin/python \
-     -m exp.text_realizer_package_eval prepare --allow-oracle-evaluation
-   bash scripts/setup_text_realizer_package_eval.sh decode --download-models
-   bash scripts/run_text_realizer_package_eval.sh 256-270m cuda:0   # one decoder per GPU
-   bash scripts/run_text_realizer_package_eval.sh 256-1b   cuda:1
-   bash scripts/run_text_realizer_package_eval.sh 768-270m cuda:2
-   bash scripts/run_text_realizer_package_eval.sh 768-1b   cuda:3
-   $PY -m exp.text_realizer_package_eval score               # text similarity and fact accuracy
-   uv sync --frozen --project exp/text_realizer_bertscore/environment --python 3.12
-   exp/text_realizer_bertscore/environment/.venv/bin/python -m exp.text_realizer_bertscore download
-   bash scripts/run_text_realizer_bertscore.sh 0 1 2 3       # BERTScore (RoBERTa-large)
-   uv run --project exp/text_realizer_bertscore/environment --frozen \
-     --with vaderSentiment==3.3.2 python -m exp.text_realizer_vader
-   uv run --project exp/text_realizer_bertscore/environment --frozen \
-     python -m exp.text_realizer_fact_changes
-   python -m exp.paper_tables.decoder_package_table \
-     --reports reports/talent_motivation/text-realizer-evaluation/package-v1 \
-     --output overleaf/tables/decoder.tex                     # refreshes docs/experiments/results/decoder_package_v1.json
-   ```
+# BERTScore, in its own environment, on four GPUs
+uv sync --frozen --project exp/text_realizer_bertscore/environment --python 3.12
+exp/text_realizer_bertscore/environment/.venv/bin/python -m exp.text_realizer_bertscore download
+bash scripts/run_text_realizer_bertscore.sh 0 1 2 3
 
-   **Tables 12 and 13 (renderers-v1):** decode the renderers' edits with the 768-D Gemma 3 270M
-   decoder, then score them. This writes `docs/experiments/results/decoder_package_renderers_v1.json`.
+# Sentiment and changed facts
+uv run --project exp/text_realizer_bertscore/environment --frozen --with vaderSentiment==3.3.2 python -m exp.text_realizer_vader
+uv run --project exp/text_realizer_bertscore/environment --frozen python -m exp.text_realizer_fact_changes
+```
 
-   ```bash
-   exp/text_realizer_package_eval/environment/.venv/bin/python \
-     -m exp.text_realizer_package_eval.renderers prepare --allow-oracle-evaluation
-   bash scripts/run_text_realizer_renderers.sh 0 1 2 3       # four GPUs, then scoring on the first
-   ```
+For Tables 12 and 13, the 768-dimensional Gemma 3 270M decoder decodes the edits of every renderer.
 
-   **Reference rows** of Tables 11 and 12 (retrieval, the unedited x, the noise floor, the decoded
-   φ(x), and the joint fact accuracy), on CPU, after both evaluations:
+```bash
+# Decode and score the renderers' edits on four GPUs
+exp/text_realizer_package_eval/environment/.venv/bin/python -m exp.text_realizer_package_eval.renderers prepare --allow-oracle-evaluation
+bash scripts/run_text_realizer_renderers.sh 0 1 2 3
+```
 
-   ```bash
-   B="uv run --with rapidfuzz==3.14.1 --with sacrebleu==2.5.1 --with vaderSentiment==3.3.2 --with bert-score==0.3.13 python -m exp.text_realizer_package_eval.baselines"
-   $B; $B --floor; $B --decoded-unedited; $B --joint
-   ```
+The reference rows of Tables 11 and 12 run on a CPU: retrieval, the unedited x, the country rewrites, the decoded φ(x) and the joint fact accuracy.
 
-   The CV outputs and scores of our evaluations are in
-   `reports/talent_motivation/text-realizer-evaluation/`.
+```bash
+# Reference rows
+B="uv run --with rapidfuzz==3.14.1 --with sacrebleu==2.5.1 --with vaderSentiment==3.3.2 --with bert-score==0.3.13 python -m exp.text_realizer_package_eval.baselines"
+$B
+$B --floor
+$B --decoded-unedited
+$B --joint
+```
 
-<!-- OPEN: licences and terms (code, CVs, LIBERTy-derived seed statements and templates, LLM outputs, Gemma) -->
+Finally, draw the tables.
+They read the aggregated results in `docs/experiments/results/`, which are included, so these commands work without any of the GPU runs above.
+
+```bash
+# Table 11, and Tables 12 and 13
+uv run python -m exp.paper_tables.decoder_package_table --output overleaf/tables/decoder.tex
+uv run python -m exp.paper_tables.decoder_renderers_table --output overleaf/tables/decoder_renderers.tex
+
+# The worked example of a decoded CV
+uv run python -m exp.paper_tables.decoder_example
+```
+
+After your own evaluation, refresh the aggregated results of Table 11 from your scores first.
+
+```bash
+# Table 11 from your own scores
+uv run python -m exp.paper_tables.decoder_package_table --reports reports/talent_motivation/text-realizer-evaluation/package-v1 --output overleaf/tables/decoder.tex
+```
+
+## Differences from the submitted paper
+
+Two tables were edited by hand in the paper.
+The row "Same-state rewrite" of Tables 11 and 12 is commented out there, and the worked example of the simulation names the talent proxies P1 to P4 instead of P, L, H and A.
+The regenerated figures show the same picture as the paper's, but Figure 4 was cropped by hand in the paper.
+
+## Tests
+
+The tests run on Linux or macOS.
+The decoder tests need the decoder environment of step 7.
+
+```bash
+# Tests of the experiment
+uv run pytest --ignore-glob='tests/text_realizer_package*'
+
+# Tests of the decoders
+exp/text_realizer/environment/.venv/bin/python -m pytest tests/text_realizer* tests/test_cv_*.py
+```
