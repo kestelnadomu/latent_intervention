@@ -2,7 +2,6 @@
 
 How to reproduce the results of *Debiasing Text Representations with Modular Latent-Space
 Operations* (FAccT 2026) from this repository.
-<!-- OPEN: DOI, Zenodo and Kaggle links once published -->
 
 There are three levels. Each one starts from what the previous one produces:
 
@@ -15,19 +14,31 @@ There are three levels. Each one starts from what the previous one produces:
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/). Python 3.12 and every dependency are pinned in
-`uv.lock`. Run all commands from the repository root.
+`uv.lock`. Unzip `latent_intervention_code.zip` and `latent_intervention_data.zip` into the same
+folder, or clone the repository. Both zips unpack into `latent_intervention/`. The code zip holds
+the code, configurations and tests. The data zip (about 1.6 GB) holds `data/` (the simulated
+states, the CVs and their encodings), `models/latent_lab/` (the fitted models), `reports/` (the
+run reports and records) and `docs/experiments/results/`. Run all commands from the repository
+root:
 
 ```bash
-git clone <repository URL>   # about 2.5 GB: the fitted models in models/latent_lab are tracked
-cd latent_intervention
 uv sync --extra dev --frozen
+```
+
+**Tests** (Linux or macOS; a few modules use `fcntl`). The decoder tests need the decoder's own
+environment (step 5 of level 3):
+
+```bash
+uv run pytest --ignore-glob='tests/text_realizer_package*'
+exp/text_realizer/environment/.venv/bin/python -m pytest tests/text_realizer* tests/test_cv_*.py
 ```
 
 **Line endings.** The fitted models are cached under keys that hash the bytes of the
 `latent_lab` sources. The simulation's provenance file also holds hashes of the simulated CSVs.
-`.gitattributes` therefore checks out every text file with LF line endings, Windows included. If
-you see cache misses or a "simulation_info.json is incompatible" error, check that `git ls-files
---eol latent_lab` shows `w/lf` throughout.
+Every text file therefore has LF line endings: the zip holds them that way, and in a git clone
+`.gitattributes` checks them out so, Windows included. Do not convert them. If you see cache
+misses or a "simulation_info.json is incompatible" error after a git checkout, check that
+`git ls-files --eol latent_lab` shows `w/lf` throughout.
 
 matplotlib is not in the lock file. The figure scripts add it with
 `uv run --with matplotlib==3.10.3`.
@@ -187,10 +198,22 @@ different texts, and everything downstream then changes.
 1. **Simulated states** (free, seeded):
    `uv run python -m exp.sim.run simulate --config exp/sim_talent_motivation/config.yaml`.
    This writes `data/sim_talent_motivation/`.
-2. **CVs** (billed LLM calls at temperature 0, on an Azure OpenAI deployment). Setup and the
-   four generation stages are in the [README](README.md#talent-motivation-sibling). The output is
-   `data/text_talent_motivation/`.
-   <!-- OPEN: Kaggle dataset of the CVs -->
+2. **CVs** (billed LLM calls at temperature 0, on an Azure OpenAI deployment of `gpt-5.4`). Set
+   `llm.base_url` in `exp/sim_talent_motivation/config.yaml` to your endpoint (any
+   OpenAI-compatible one works; the deployment name is the `model` in the prompt YAMLs), and put
+   the key in an ignored `.env` file as `AZURE_OPENAI_API_KEY=...`. The template and persona pools
+   in `data/text/` are reused, not generated again.
+
+   ```bash
+   CFG=exp/sim_talent_motivation/config.yaml
+   uv run python -m exp.sim.run generate-texts --config $CFG                 # x, 4,000 calls
+   uv run python -m exp.sim.run generate-counterfactual-texts --config $CFG  # x', 1,000 calls
+   uv run python -m exp.sim.run generate-floor-texts --config $CFG           # noise floor, 200 calls
+   uv run python -m exp.sim.run generate-held-out-texts --config $CFG        # held-out wording, 500 calls
+   uv run python -m exp.sim.run validate-pairs --config $CFG                 # coverage and grounding
+   ```
+
+   The output is `data/text_talent_motivation/`. A stage that stops resumes from the next ID.
 3. **Encodings** with EmbeddingGemma-300m at d = 768 (Linux with tmux). The model is gated: accept
    its Gemma terms on Hugging Face and log in with `hf auth login` first.
 
@@ -208,25 +231,79 @@ different texts, and everything downstream then changes.
    for e in nomic qwen3 langvae; do bash scripts/run_talent_motivation_encoding.sh "$e"; done
    ```
 
-   One run at a time. This writes `data/latents/talent_motivation/{nomic_768,qwen3_1024,langvae}/`,
-   and the records of our runs are in `reports/talent_motivation/encoding/`. Details:
-   [`docs/experiments/talent_motivation_encoding.md`](docs/experiments/talent_motivation_encoding.md).
-5. **CV decoders** (Appendix "Decoder"; GPUs). Four decoders map a latent back to a CV: Gemma 3 270M
-   and Gemma 3 1B (gated, like EmbeddingGemma) at d = 256 and d = 768. Each trains a projector and
-   LoRA adapters; the base model stays frozen. The code is in `exp/text_realizer*` and
-   `src/text_realizer`, with its own environment in `exp/text_realizer/environment/`.
-   - Training: [`docs/experiments/text_realizer_package_256.md`](docs/experiments/text_realizer_package_256.md),
-     [`text_realizer_package_256_gemma1b.md`](docs/experiments/text_realizer_package_256_gemma1b.md)
-     and [`text_realizer_package_768.md`](docs/experiments/text_realizer_package_768.md). Our
-     training records are in `reports/talent_motivation/embeddinggemma_*/text-realizer*/package-*/`.
-   - Evaluation: package-v1 (Table 11) in
-     [`docs/experiments/text_realizer_package_evaluation.md`](docs/experiments/text_realizer_package_evaluation.md),
-     renderers-v1 (Tables 12 and 13) in
-     [`docs/experiments/decoder_renderers_handoff.md`](docs/experiments/decoder_renderers_handoff.md).
-     Their outputs are in `reports/talent_motivation/text-realizer-evaluation/`.
-   - Weights: the four trained checkpoints (projector and LoRA, 47–111 MB each) are too large for
-     GitHub and are published separately. <!-- OPEN: Zenodo link to the decoder weights -->
-     Put them at the same paths in the repository,
-     `models/talent_motivation/embeddinggemma_*/text-realizer*/package-*/inference/`.
+   One run at a time. Each run validates its inputs, checks the model on a few texts, then
+   encodes inside the tmux session `encode-talent-motivation` and logs to
+   `reports/talent_motivation/encoding/<run>/run.log`. This writes
+   `data/latents/talent_motivation/{nomic_768,qwen3_1024,langvae}/`; the records of our runs are
+   in `reports/talent_motivation/encoding/`.
+5. **CV decoders** (Appendix "Decoder"; Linux with CUDA GPUs). Four decoders map a latent back to a
+   CV: Gemma 3 270M and Gemma 3 1B (gated, like EmbeddingGemma) at d = 256 and d = 768. Each trains
+   a projector and LoRA adapters on the factual CVs of the training pool; the base model stays
+   frozen. The code is in `exp/text_realizer*` and `src/text_realizer`, with its own pinned
+   environment in `exp/text_realizer/environment/`. Every run first passes the CPU tests, then a
+   GPU preflight, and can be resumed with `--resume`.
+
+   ```bash
+   bash scripts/setup_text_realizer.sh --download-models   # environment and the gated Gemma models
+   PY=exp/text_realizer/environment/.venv/bin/python
+   $PY -m exp.text_realizer_package prepare                # d = 256 training data
+   bash scripts/run_text_realizer_package.sh package-256 0            # Gemma 3 270M, GPU 0
+   bash scripts/run_text_realizer_package_1b.sh package-256-1b 1      # Gemma 3 1B, GPU 1
+   $PY -m exp.text_realizer_package_768 prepare            # d = 768 training data
+   bash scripts/run_text_realizer_package_768.sh 270m package-768-270m 2
+   bash scripts/run_text_realizer_package_768.sh 1b package-768-1b 3
+   ```
+
+   Our training records are in `reports/talent_motivation/embeddinggemma_*/text-realizer*/package-*/`.
+   The trained weights land in `models/talent_motivation/embeddinggemma_*/text-realizer*/<run>/inference/`.
+   Ours (projector and LoRA, 47–111 MB each) are in `decoder_weights.zip`, published with this
+   archive. To evaluate them without training, unzip it in the repository root; that puts them at
+   the paths `configs/text_realizer_package_eval.yaml` names. They are Gemma model derivatives:
+   see `models/talent_motivation/NOTICE.md` in that zip.
+
+   **Table 11 (package-v1):** decode the 1,000 test units from the oracle φ(x') and from the
+   predicted (OT flow) latents, then score them.
+
+   ```bash
+   bash scripts/setup_text_realizer_package_eval.sh export
+   exp/text_realizer_package_eval/environment/.venv/bin/python \
+     -m exp.text_realizer_package_eval prepare --allow-oracle-evaluation
+   bash scripts/setup_text_realizer_package_eval.sh decode --download-models
+   bash scripts/run_text_realizer_package_eval.sh 256-270m cuda:0   # one decoder per GPU
+   bash scripts/run_text_realizer_package_eval.sh 256-1b   cuda:1
+   bash scripts/run_text_realizer_package_eval.sh 768-270m cuda:2
+   bash scripts/run_text_realizer_package_eval.sh 768-1b   cuda:3
+   $PY -m exp.text_realizer_package_eval score               # text similarity and fact accuracy
+   uv sync --frozen --project exp/text_realizer_bertscore/environment --python 3.12
+   exp/text_realizer_bertscore/environment/.venv/bin/python -m exp.text_realizer_bertscore download
+   bash scripts/run_text_realizer_bertscore.sh 0 1 2 3       # BERTScore (RoBERTa-large)
+   uv run --project exp/text_realizer_bertscore/environment --frozen \
+     --with vaderSentiment==3.3.2 python -m exp.text_realizer_vader
+   uv run --project exp/text_realizer_bertscore/environment --frozen \
+     python -m exp.text_realizer_fact_changes
+   python -m exp.paper_tables.decoder_package_table \
+     --reports reports/talent_motivation/text-realizer-evaluation/package-v1 \
+     --output overleaf/tables/decoder.tex                     # refreshes docs/experiments/results/decoder_package_v1.json
+   ```
+
+   **Tables 12 and 13 (renderers-v1):** decode the renderers' edits with the 768-D Gemma 3 270M
+   decoder, then score them. This writes `docs/experiments/results/decoder_package_renderers_v1.json`.
+
+   ```bash
+   exp/text_realizer_package_eval/environment/.venv/bin/python \
+     -m exp.text_realizer_package_eval.renderers prepare --allow-oracle-evaluation
+   bash scripts/run_text_realizer_renderers.sh 0 1 2 3       # four GPUs, then scoring on the first
+   ```
+
+   **Reference rows** of Tables 11 and 12 (retrieval, the unedited x, the noise floor, the decoded
+   φ(x), and the joint fact accuracy), on CPU, after both evaluations:
+
+   ```bash
+   B="uv run --with rapidfuzz==3.14.1 --with sacrebleu==2.5.1 --with vaderSentiment==3.3.2 --with bert-score==0.3.13 python -m exp.text_realizer_package_eval.baselines"
+   $B; $B --floor; $B --decoded-unedited; $B --joint
+   ```
+
+   The CV outputs and scores of our evaluations are in
+   `reports/talent_motivation/text-realizer-evaluation/`.
 
 <!-- OPEN: licences and terms (code, CVs, LIBERTy-derived seed statements and templates, LLM outputs, Gemma) -->

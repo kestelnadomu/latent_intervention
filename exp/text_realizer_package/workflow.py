@@ -19,11 +19,8 @@ from .settings import ROOT, create_plan, require_current, run_paths
 TESTS = [
     "tests/text_realizer_package",
     "tests/text_realizer",
-    "tests/text_realizer_cf",
     "tests/test_embeddinggemma_encoder.py",
-    "tests/test_langvae_ft.py",
     "tests/test_config_paths.py",
-    "tests/test_config_propagation.py",
 ]
 
 

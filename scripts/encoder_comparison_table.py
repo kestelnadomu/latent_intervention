@@ -362,6 +362,8 @@ def main() -> None:
     sha = lf_sha256(raw)
     output = args.output_dir
     output.mkdir(parents=True, exist_ok=True)
+    for path in (PAPER_TABLE, PAPER_FIGURE):
+        path.parent.mkdir(parents=True, exist_ok=True)
     PAPER_TABLE.write_text(latex_table(rows, best, refs, source, sha), newline="\n")
     figure(rows, PAPER_FIGURE)
     (output / "encoder_comparison.md").write_text(
